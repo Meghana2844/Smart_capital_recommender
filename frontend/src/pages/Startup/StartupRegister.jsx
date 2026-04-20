@@ -1,44 +1,108 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getRecommendations } from "../../utils/api";
 
 export default function StartupRegister() {
   const navigate = useNavigate();
 
-  const [sector, setSector] = useState("");
-  const [description, setDescription] = useState("");
+  const [formData, setFormData] = useState({
+    description: "",
+    industries: "",
+    stage: "",
+    country: "",
+    funding_need: ""
+  });
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
 
-    navigate("/startup/recommendations", {
-      state: { sector, description },
-    });
+    try {
+      const response = await getRecommendations({
+        ...formData,
+        funding_need: parseFloat(formData.funding_need) || 0
+      });
+
+      navigate("/recommendations", {
+        state: { results: response.data.recommendations }
+      });
+    } catch (error) {
+      console.error("Failed to get recommendations:", error);
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="p-8 max-w-2xl mx-auto">
-      <h2 className="text-3xl font-bold mb-6">Startup Registration</h2>
+    <div className="register-container">
+      <div className="register-card">
+        <h2>Startup Registration</h2>
+        <p className="register-subtitle">Tell us about your startup to get matched with the best opportunities</p>
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <input
-          className="w-full border p-3 rounded"
-          placeholder="Sector (AI, Fintech, etc.)"
-          value={sector}
-          onChange={(e) => setSector(e.target.value)}
-          required
-        />
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label>Startup Description</label>
+            <textarea
+              name="description"
+              placeholder="Describe your startup idea..."
+              value={formData.description}
+              onChange={handleChange}
+              required
+            />
+          </div>
 
-        <textarea
-          className="w-full border p-3 rounded"
-          placeholder="Short Description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
+          <div className="form-row">
+            <div className="form-group">
+              <label>Industries</label>
+              <input
+                name="industries"
+                placeholder="AI, Fintech, etc."
+                value={formData.industries}
+                onChange={handleChange}
+              />
+            </div>
+            <div className="form-group">
+              <label>Stage</label>
+              <input
+                name="stage"
+                placeholder="Seed, Series A, etc."
+                value={formData.stage}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
 
-        <button className="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded w-full">
-          Submit
-        </button>
-      </form>
+          <div className="form-row">
+            <div className="form-group">
+              <label>Country</label>
+              <input
+                name="country"
+                placeholder="India, USA, etc."
+                value={formData.country}
+                onChange={handleChange}
+              />
+            </div>
+            <div className="form-group">
+              <label>Funding Needed ($)</label>
+              <input
+                name="funding_need"
+                type="number"
+                placeholder="500000"
+                value={formData.funding_need}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <button type="submit" disabled={loading}>
+            {loading ? "Finding Matches..." : "Find Matches"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
